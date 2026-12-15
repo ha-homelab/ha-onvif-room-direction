@@ -7,4 +7,4 @@ PYTHON=${PYTHON:-python3}
 "$PYTHON" -m ruff check custom_components tests scripts/build-release.py scripts/build-demo.py
 "$PYTHON" -m ruff format --check custom_components tests scripts/build-release.py scripts/build-demo.py
 "$PYTHON" -m pytest -q
-"$PYTHON" scripts/build-release.py
+"$PYTHON" scripts/build-release.py --stamp
