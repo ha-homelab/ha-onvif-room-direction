@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -14,13 +15,44 @@ import pytest
 from custom_components.onvif_room_direction.const import VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import version_plan  # noqa: E402  (vendored beside the release builder)
+import version_state  # noqa: E402
+
+POLICY = json.loads((ROOT / ".release-policy.json").read_text())
+INTEGRATION = "custom_components/onvif_room_direction"
+
+
+def stamped_root(tmp_path):
+    """Copy the release inputs and stamp the authored number over the placeholders."""
+    root = tmp_path / "stamped"
+    shutil.copytree(ROOT / "custom_components", root / "custom_components")
+    for name in ("pyproject.toml", "version", "LICENSE"):
+        shutil.copy2(ROOT / name, root / name)
+    plan = version_plan.create_plan(
+        version_state.read_authored(ROOT, POLICY), "stable", None, "0" * 40, POLICY
+    )
+    version_plan.sync_versions(root, POLICY, plan)
+    return root
+
+
+def placeholders():
+    """Return the value each declared version input must carry before stamping."""
+    return {item["path"]: version_state.placeholder(item) for item in POLICY["versioning"]["files"]}
 
 
 def test_versions_and_translation_contract():
-    integration = ROOT / "custom_components/onvif_room_direction"
+    integration = ROOT / INTEGRATION
     manifest = json.loads((integration / "manifest.json").read_text())
-    assert manifest["version"] == VERSION == (ROOT / "version").read_text().strip()
-    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"] == VERSION
+    expected = placeholders()
+    version_state.check(ROOT, POLICY)
+    assert manifest["version"] == expected[f"{INTEGRATION}/manifest.json"]
+    assert VERSION == expected[f"{INTEGRATION}/const.py"]
+    assert (
+        tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+        == expected["pyproject.toml"]
+    )
     assert manifest["config_flow"] and manifest["dependencies"] == ["onvif"]
     strings = json.loads((integration / "strings.json").read_text())
     assert strings == json.loads((integration / "translations/en.json").read_text())
@@ -31,8 +63,9 @@ def test_zip_is_reproducible_installable_and_has_no_test_or_local_files(tmp_path
     spec = importlib.util.spec_from_file_location("release_builder", ROOT / "scripts/build-release.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    first = module.build(tmp_path / "first")
-    second = module.build(tmp_path / "second")
+    root = stamped_root(tmp_path)
+    first = module.build(tmp_path / "first", root)
+    second = module.build(tmp_path / "second", root)
     assert first.read_bytes() == second.read_bytes()
     with ZipFile(first) as archive:
         names = archive.namelist()
@@ -54,7 +87,15 @@ def test_zip_is_reproducible_installable_and_has_no_test_or_local_files(tmp_path
 def test_packaged_integration_in_isolated_home_assistant(tmp_path):
     pytest.importorskip("homeassistant")
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts/build-release.py"), "--output", str(tmp_path)], check=True
+        [
+            sys.executable,
+            str(ROOT / "scripts/build-release.py"),
+            "--output",
+            str(tmp_path),
+            "--root",
+            str(stamped_root(tmp_path)),
+        ],
+        check=True,
     )
     result = subprocess.run(
         [
