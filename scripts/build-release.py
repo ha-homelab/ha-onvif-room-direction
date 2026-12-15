@@ -62,7 +62,6 @@ def build(output: Path, root: Path = ROOT) -> Path:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
-    parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument(
         "--stamp",
         action="store_true",
@@ -70,7 +69,7 @@ if __name__ == "__main__":
     )
     arguments = parser.parse_args()
     if not arguments.stamp:
-        build(arguments.output, arguments.root)
+        build(arguments.output)
     else:
         with tempfile.TemporaryDirectory() as temporary:
-            build(arguments.output, stamped_tree(arguments.root.resolve(), Path(temporary)))
+            build(arguments.output, stamped_tree(ROOT, Path(temporary)))

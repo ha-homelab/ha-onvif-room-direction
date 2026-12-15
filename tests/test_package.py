@@ -92,8 +92,7 @@ def test_packaged_integration_in_isolated_home_assistant(tmp_path):
             str(ROOT / "scripts/build-release.py"),
             "--output",
             str(tmp_path),
-            "--root",
-            str(stamped_root(tmp_path)),
+            "--stamp",
         ],
         check=True,
     )
