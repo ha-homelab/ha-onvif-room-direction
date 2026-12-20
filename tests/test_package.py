@@ -110,3 +110,33 @@ def test_packaged_integration_in_isolated_home_assistant(tmp_path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(result.stdout)["status"] == "passed"
+
+
+def test_a_channel_stamped_tree_is_packaged_and_a_placeholder_is_refused(tmp_path):
+    """The builder packages what the frozen plan stamped, at any channel.
+
+    The published release is not always the plain authored number: the plan
+    stamps its package projection, which carries the channel (`0.1.7b1` for a
+    beta). The guard therefore refuses the placeholder the committed tree carries
+    and nothing else — a beta run of `release-pipeline.yml` died in
+    `build / package` on run 50651079360 because the guard also rejected it.
+    """
+    spec = importlib.util.spec_from_file_location("release_builder", ROOT / "scripts/build-release.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with pytest.raises(SystemExit):
+        module.build(tmp_path / "refused", ROOT)
+    root = tmp_path / "beta"
+    shutil.copytree(ROOT / "custom_components", root / "custom_components")
+    for name in ("pyproject.toml", "version", "LICENSE"):
+        shutil.copy2(ROOT / name, root / name)
+    plan = version_plan.create_plan(
+        version_state.read_authored(ROOT, POLICY), "beta", 1, "0" * 40, POLICY
+    )
+    version_plan.sync_versions(root, POLICY, plan)
+    assert plan["version"].endswith("-beta.1")
+    archive = module.build(tmp_path / "beta-out", root)
+    with ZipFile(archive) as packaged:
+        manifest = json.loads(packaged.read("manifest.json"))
+    assert manifest["version"] == (root / "version").read_text().strip()
+    assert manifest["version"] != version_state.read_authored(ROOT, POLICY)
