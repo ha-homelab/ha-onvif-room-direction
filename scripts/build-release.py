@@ -20,7 +20,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import version_plan  # noqa: E402  (vendored beside this script)
 import version_state  # noqa: E402
 
-PLAIN = re.compile(r"\d+\.\d+\.\d+\Z")
+# The committed tree carries a placeholder in every declared version input;
+# the frozen release plan is the only writer that replaces it. Any version
+# the plan stamps is packageable, including a channel suffix, so the guard
+# names the placeholder itself rather than the shape of a release number.
+PLACEHOLDER = re.compile(r"0\.0\.0(?:[-+]state)?\Z", re.ASCII)
 
 
 def stamped_tree(root: Path, temporary: Path) -> Path:
@@ -39,9 +43,10 @@ def stamped_tree(root: Path, temporary: Path) -> Path:
 def build(output: Path, root: Path = ROOT) -> Path:
     source = root / "custom_components" / DOMAIN
     version = (root / "version").read_text().strip()
-    if PLAIN.fullmatch(version) is None:
+    manifest = json.loads((source / "manifest.json").read_text())["version"]
+    if PLACEHOLDER.fullmatch(version) is not None or PLACEHOLDER.fullmatch(manifest) is not None:
         raise SystemExit("version: stamp the frozen release plan before packaging")
-    assert json.loads((source / "manifest.json").read_text())["version"] == version
+    assert manifest == version
     assert tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"] == version
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"{DOMAIN}.zip"
