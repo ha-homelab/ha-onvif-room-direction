@@ -1,9 +1,14 @@
 # Changelog
 
-## [0.1.6] - Unreleased
+## [0.1.7] - 2026-12-20
 
 ### Changed
 
+- carry one authored release version and placeholders (#114), stamp the authored number before the local packaging check (#115), and pin the toolkit revision that proves a single-source base (#116).
+- move the vendored toolkit pin in waves from 83e3e723 to cb4d137b (#102 … #137), including the six-tier runner ladder (#118) and the x/net CVE fixes (#122).
+- publish stable without an environment reviewer rule (#97) and let the release gate use the shared runner ladder (#99).
+- move the release signer to the reviewed module manifest (#100), record the toolkit revision the workflows run (#112), and re-vendor onto the e53175c7 toolkit and its bundles (#117).
+- update the pinned GitHub Actions and reusable workflows (#85, #86, #89, #90, #91, #92, #93, #94, #96, #98, #111, #113, #119, #120, #121, #123).
 - add a navigation index for docs/.
 - preserve merge identity and withdrawn auto-merge requests (#58).
 - verify current default branch before reviewed merges (#55).
