@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.8] - Unreleased
+
+### Changed
+
+- chore(deps): update github actions and reusable workflows (#138)
+- ci: render the toolkit pin at e8b0536b (#141)
+
+### Upgrade
+
+TODO(release-owner)
+
+### Security
+
+TODO(release-owner)
+
 ## [0.1.7] - 2026-12-20
 
 ### Changed
